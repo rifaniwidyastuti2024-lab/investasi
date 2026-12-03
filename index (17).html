@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INVESTARA — Analisis Kelayakan Investasi</title>
+<meta name="description" content="Hitung NPV, IRR, payback, sensitivitas, dan simulasi risiko investasi. Input manual atau dari file Excel/CSV.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%234A1230'/%3E%3Cpath d='M10 34l9-10 7 5 12-15' stroke='%23EC6AA0' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--bg:#FEF5F9;--card:#FFFFFF;--ink:#4A1230;--mute:#82566B;--line:#F4CFDF;--pri:#C02668;--deep:#4A1230;--gold:#EC6AA0;--good:#15805F;--bad:#BF4342;--warn:#A86B0A;--soft:#FDEAF2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3{font-family:'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.01em;line-height:1.2}
+h3{font-size:18px;margin-bottom:12px}
+header{background:radial-gradient(600px 260px at 90% 0,#1C6B57 0,transparent 70%),var(--deep);color:#fff;padding:26px 24px;border-radius:0 0 26px 26px}
+.wrap{max-width:1180px;margin:0 auto}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.14em;font-size:18px}
+.logo small{display:block;font-weight:500;letter-spacing:0;font-size:12px;color:#C6A1B2}
+.bar .sp{margin-left:auto}
+.hero{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end}
+.hero h1{font-size:36px;max-width:22ch}.hero h1 em{color:var(--gold);font-style:normal}
+.hero p{color:#82566B;margin-top:8px;max-width:60ch}
+.pick label{display:block;font-size:12px;color:#C6A1B2;margin-bottom:4px}
+.pick select{min-width:240px;background:#ffffff14;color:#fff;border:1px solid #ffffff33}
+.pick select option{color:#000}
+.side{position:fixed;inset:0 auto 0 0;width:250px;background:linear-gradient(180deg,#4A1230,#230B16);color:#fff;display:flex;flex-direction:column;gap:22px;padding:22px 14px;overflow-y:auto;z-index:30}
+.side .logo{padding:0 6px}
+.tabs{display:flex;flex-direction:column;gap:5px}
+.tab{display:flex;align-items:center;gap:12px;text-align:left;border:0;background:none;font:inherit;font-weight:700;color:#D3B5C3;padding:12px 13px;border-radius:13px;cursor:pointer;white-space:nowrap}
+.tab i{font-style:normal;width:30px;height:30px;border-radius:9px;background:#ffffff12;display:grid;place-items:center;flex:none}
+.tab:hover{background:#ffffff10;color:#fff}.tab.on{background:var(--gold);color:var(--deep)}.tab.on i{background:var(--deep);color:var(--gold)}
+.side .btn{margin-top:auto;flex:none}
+.page{margin-left:250px}
+main{max-width:1180px;margin:0 auto;padding:22px 24px 50px}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-bottom:18px}
+.big{border-radius:22px;padding:24px;color:#fff;background:linear-gradient(135deg,#4A1230,#C02668);box-shadow:0 14px 30px #0b2b2625}
+.big:nth-child(2){background:linear-gradient(135deg,#531732,#A8447A)}.big:nth-child(3){background:linear-gradient(135deg,#5f430c,#a9791a)}
+.big b{display:block;font:700 32px/1.2 'Plus Jakarta Sans',system-ui,sans-serif;margin:8px 0;overflow-wrap:anywhere}.big p{font-size:13.5px;opacity:.9}.big .bd{margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 24px #4a3d1a0d;min-width:0}
+.wide{grid-column:1/-1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px 18px;animation:up .45s both}
+.k small{color:var(--mute);font-weight:700;display:block}.k b{display:block;font-size:23px;margin:5px 0 3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.k p{font-size:12.5px;color:var(--mute)}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+.verdict{display:flex;gap:20px;align-items:center;border-radius:20px;padding:22px 24px;margin-bottom:18px;color:#fff;flex-wrap:wrap}
+.verdict.g{background:linear-gradient(120deg,#C02668,#1E9473)}.verdict.w{background:linear-gradient(120deg,#8A5A0B,#BD8418)}.verdict.b{background:linear-gradient(120deg,#8F2D2D,#C34E48)}
+.verdict h2{font-size:30px}.verdict>div:last-child{flex:1;min-width:260px}.verdict ul{padding-left:18px;margin-top:6px}
+.seal{width:70px;height:70px;border-radius:50%;border:3px solid #ffffff99;display:grid;place-items:center;font-size:34px;font-weight:800;flex:none}
+.btn{font:inherit;font-weight:700;border:1px solid var(--pri);background:var(--pri);color:#fff;padding:10px 17px;border-radius:12px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--deep)}
+.btn.sm{padding:5px 11px;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+input,select{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+.fields label{font-weight:700;font-size:13px}.fields label input{margin-top:5px;font-weight:500;font-size:15px}
+.tbl{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-size:12.5px}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input{min-width:130px;padding:7px 9px;text-align:right}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.bd{display:inline-block;padding:2px 11px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap}
+.bd.g{background:#d9f0e5;color:#0b6047}.bd.w{background:#fbeccb;color:#7c4f05}.bd.b{background:#f8dddb;color:#912b2a}
+.drop{border:2px dashed var(--pri);background:var(--soft);border-radius:16px;padding:30px 18px;text-align:center;cursor:pointer}
+.drop.over{background:#FBE0EC}
+.hint{color:var(--mute);font-size:13px;margin-top:10px}
+.chart{position:relative;height:300px}
+.dl{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.dl p{color:var(--mute);flex:1}
+.ico{font-size:12px;font-weight:800;background:var(--deep);color:var(--gold);border-radius:9px;padding:6px 10px}
+.empty{text-align:center;padding:54px 20px}.empty p{color:var(--mute);margin:8px auto;max-width:52ch}.empty .row{justify-content:center}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:11px 18px;border-radius:12px;display:none;z-index:50;max-width:92vw}
+footer{text-align:center;color:var(--mute);font-size:12.5px;padding:0 20px 34px}
+#print{display:none}
+@media(max-width:900px){.side{position:sticky;top:0;inset:auto;width:auto;flex-direction:row;flex-wrap:wrap;gap:10px;padding:10px 12px}.side .btn{margin:0 0 0 auto;align-self:center}.logo small{display:none}.tabs{flex-direction:row;overflow-x:auto;width:100%;order:3}.tab{padding:8px 10px}.page{margin-left:0}}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.hero h1{font-size:25px}.grid{grid-template-columns:minmax(0,1fr)}header{padding:20px 16px}main{padding-left:14px;padding-right:14px}.side .btn{font-size:12px;padding:7px 10px}}
+@media print{.side,.page,#toast{display:none!important}#print{display:block;background:#fff;color:#000}body{background:#fff}#print h2,#print h3{margin:16px 0 8px}}
+@media(prefers-reduced-motion:reduce){.k{animation:none}}
+
+/* tampilan korporat */
+body{font-size:14px}
+header{background:#fff;color:var(--ink);padding:18px 24px;border-radius:0;border-bottom:1px solid var(--line)}
+.hero{align-items:center}.hero h1{font-size:24px;max-width:none}.hero p{margin-top:3px}
+.eyebrow{font-size:12px;font-weight:600;color:#C02668;margin-bottom:3px}
+.pick label{color:var(--mute)}.pick select{background:#fff;color:var(--ink);border:1px solid #DECED5}
+.card,.k{border-radius:10px;box-shadow:0 1px 3px #2F0F1D0f}
+.k{border-top:2px solid var(--gold)}.k b{font-size:22px;font-weight:600}
+h3{font-size:16px;font-weight:600}
+.card>h3{padding-bottom:10px;border-bottom:1px solid var(--line)}
+.btn{border-radius:7px;font-weight:600}input,select{border-radius:7px}
+.tab{border-radius:7px;font-weight:500;border-left:3px solid transparent}
+.tab i{background:none;width:20px;height:20px}
+.tab.on{background:#ffffff12;color:#fff;border-left-color:var(--gold)}.tab.on i{background:none;color:var(--gold)}
+.logo{font-weight:700;font-size:16px}
+.side .co{font-size:12px;color:#C6A1B2;padding:0 6px}.co input{margin-top:5px;background:#ffffff0d;border-color:#ffffff22;color:#fff;font-size:13px}
+.big,.big:nth-child(2),.big:nth-child(3){background:#fff;color:var(--ink);border:1px solid var(--line);border-top:3px solid var(--pri);border-radius:10px;box-shadow:0 1px 3px #2F0F1D0f}
+.big b{font-size:30px}.big p{color:var(--mute);opacity:1}
+.verdict,.verdict.g,.verdict.w,.verdict.b{background:#fff;color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--good);border-radius:10px}
+.verdict.w{border-left-color:var(--warn)}.verdict.b{border-left-color:var(--bad)}
+.seal{width:52px;height:52px;font-size:24px;border:0;color:#fff;background:var(--good)}.w .seal{background:var(--warn)}.b .seal{background:var(--bad)}
+.verdict h2{font-size:24px}
+th{background:#FEF5F9;font-weight:600}.ico{border-radius:5px}.drop,#toast{border-radius:8px}
+@media(max-width:900px){.side .co{display:none}}
+
+/* gaya awan pink */
+html{background:#fff}body{background:transparent;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(520px 190px at 12% 78%,#ffffffd9,transparent 70%),radial-gradient(600px 210px at 62% 66%,#ffffffcc,transparent 70%),radial-gradient(460px 180px at 96% 84%,#ffffffd0,transparent 70%),radial-gradient(700px 300px at 35% 100%,#ee8fb8,transparent 70%),radial-gradient(650px 320px at 90% 105%,#e675a6,transparent 70%),linear-gradient(#fff 0,#fff3f8 30%,#fbd0e2 65%,#f4a9c9 100%)}
+.side{background:linear-gradient(rgba(255,255,255,.82),rgba(251,218,233,.85));backdrop-filter:blur(14px);color:#6B2A48;border-right:1px solid #ffffffb0}
+.logo{color:#4A1230;padding-bottom:16px;border-bottom:1px solid #F0C6D9}.logo small{color:#C02668;letter-spacing:0}
+.side .co{color:#82566B}.co input{background:#ffffffcc;border-color:#F4CFDF;color:#4A1230}
+.tab{color:#6B2A48;font-weight:600;border:0;border-radius:10px}.tab i{color:inherit}.tab:hover{background:#ffffffb0;color:#4A1230}
+.tab.on,.tab.on:hover{background:linear-gradient(90deg,#C02668,#EC6AA0);color:#fff;box-shadow:0 6px 14px #C0266840}.tab.on i{color:#fff}
+header{background:rgba(255,255,255,.75);backdrop-filter:blur(10px)}.eyebrow:empty{display:none}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tools select{width:240px}
+.card,.k,.big,.big:nth-child(n),.verdict,.verdict.g,.verdict.w,.verdict.b{background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-radius:18px;box-shadow:0 6px 20px #8A1F5012}
+.k{border-top:1px solid var(--line);transition:transform .2s}.k:hover{transform:translateY(-3px)}
+.big,.big:nth-child(n){border-top:4px solid var(--pri)}
+.verdict,.verdict.g,.verdict.w,.verdict.b{border-left:5px solid var(--good)}.verdict.w{border-left-color:var(--warn)}.verdict.b{border-left-color:var(--bad)}
+.card>h3{border:0;padding:0}h1,h2,h3{letter-spacing:-.02em}
+.btn,.btn.gold{background:linear-gradient(135deg,#EC6AA0,#C02668);border-color:#C02668;color:#fff;border-radius:10px;box-shadow:0 6px 14px #C0266833}
+.btn.alt{background:#ffffffd9;color:var(--ink);border-color:var(--line);box-shadow:none}
+input,select{border-radius:10px}th{background:#FEF5F9}.ico{background:#C02668;color:#fff}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:32px;margin-bottom:20px;border:1px solid var(--line);border-radius:20px;background:radial-gradient(420px 260px at 100% 0,#F8BBD5 0,transparent 70%),rgba(255,255,255,.68);backdrop-filter:blur(8px)}
+.welcome h2{font-size:32px;font-weight:800;max-width:21ch;margin-bottom:6px}.welcome p{color:var(--mute)}.welcome .tag{color:var(--pri);font-weight:700;margin:14px 0 4px}
+.ill{width:220px;flex:none}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-bottom:20px}.steps .card p{color:var(--mute)}
+.num{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--pri);color:#fff;font-weight:800;margin-bottom:12px}
+footer{color:var(--ink);background:#ffffffc7;padding:14px 20px;margin:0 24px 20px;border-radius:12px}
+@media(max-width:900px){.ill{display:none}.side{background:#FDF0F6f2}.logo{border:0;padding-bottom:0}}
+@media(max-width:700px){.tools,.pick{width:100%}.tools select{width:100%}.welcome{padding:22px}.welcome h2{font-size:24px}}
+@media print{body::before{display:none}}
+.welcome.mini{padding:20px 26px}.welcome.mini>div>svg{display:none}.welcome.mini .tag{margin-top:0}.welcome.mini h2{font-size:24px;max-width:none}.welcome.mini .ill{width:140px}
+@media(max-width:900px){.welcome.mini .ill{display:none}}
+.seg{display:flex;gap:6px;background:#ffffffd9;border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:18px;overflow-x:auto}
+.seg button{flex:1;white-space:nowrap;border:0;background:none;font:inherit;font-weight:700;color:var(--mute);padding:10px 14px;border-radius:10px;cursor:pointer}
+.seg button.on{background:linear-gradient(90deg,#C02668,#EC6AA0);color:#fff}
+.score{display:flex;gap:28px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.score>div{flex:1;min-width:230px}.score h2{margin:8px 0 4px}.score svg{max-width:100%}
+.lim{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.lim small{display:block;color:var(--mute)}.lim strong{font-size:20px;white-space:nowrap}
+.sliders{display:grid;gap:12px;margin-bottom:12px;font-weight:600}.sliders input{padding:0;accent-color:var(--pri)}.sliders output{color:var(--pri)}
+.tip{display:flex;gap:14px;align-items:center;padding:10px 0}.tip .num{margin:0;flex:none}
+
+</style>
+</head>
+<body>
+<aside class="side">
+  <div class="logo"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F9A8D4"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lg1)"/><path d="M10 34l9-10 7 5 12-15M30 14h8v8" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div>INVESTARA<small>Analisis kelayakan investasi</small></div></div>
+  <label class="co">Nama perusahaan<input id="co" maxlength="60" placeholder="PT Nama Perusahaan"></label>
+  <nav class="tabs" id="tabs" aria-label="Menu utama"></nav>
+  </aside>
+<div class="page">
+<header><div class="wrap">
+  <div class="hero">
+    <div><div class="eyebrow" id="coName"></div><h1 id="title">Ringkasan Eksekutif</h1><p id="sub"></p></div>
+    <div class="tools"><div class="pick"><select id="sel" aria-label="Proyek yang dianalisis"></select></div><button class="btn alt" data-act="import">Unggah data</button><button class="btn" data-go="unduh">Buat laporan</button></div>
+  </div></div></header>
+<main id="app"></main>
+<footer>Data diproses di browser ini dan tidak dikirim ke server. INVESTARA adalah alat bantu hitung, bukan nasihat investasi.</footer>
+</div>
+<div id="print"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept=".csv,.xlsx,.xls,.json" hidden>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const KEY='investara-v1';
+let company='';
+try{company=localStorage.getItem('investara-co')||''}catch(e){}
+let P=[],cur=0,tab='beranda',draft=null,editing=-1,charts={},mc={inP:20,outP:10,rP:2,n:5000};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>(n<0?'-':'')+'Rp'+Math.abs(Math.round(n)).toLocaleString('id-ID');
+const short=n=>{const a=Math.abs(n),s=n<0?'-':'',f=(x,u)=>s+x.toLocaleString('id-ID',{maximumFractionDigits:1})+u;return a>=1e12?f(a/1e12,' T'):a>=1e9?f(a/1e9,' M'):a>=1e6?f(a/1e6,' jt'):a>=1e3?f(a/1e3,' rb'):f(a,'')};
+const dec=(n,d=2)=>n.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pc=n=>n===null?'—':dec(n*100)+'%';
+const yr=n=>n===null?'Tidak balik modal':dec(n)+' tahun';
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const fname=s=>String(s).replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'proyek';
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4200)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({P,cur}))}catch(e){}}
+function validProject(p){return p&&typeof p.name=='string'&&Number.isFinite(p.rate)&&p.rate>-100&&Array.isArray(p.flows)&&p.flows.length>1&&p.flows.length<=101&&p.flows.every(f=>f&&Number.isFinite(f.i)&&Number.isFinite(f.o))}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.P)){P=d.P.filter(validProject);cur=Math.min(d.cur||0,Math.max(0,P.length-1))}}catch(e){}}
+
+/* ---------- Perhitungan ---------- */
+const net=p=>p.flows.map(f=>f.i-f.o);
+const npv=(r,c)=>c.reduce((s,v,t)=>s+v/Math.pow(1+r,t),0);
+function signChanges(c){const s=c.filter(v=>v!==0).map(Math.sign);return s.filter((v,i)=>i&&v!==s[i-1]).length}
+function irr(c){
+  if(!signChanges(c))return null;
+  const grid=[-.9,-.75,-.5,-.25,-.1,0];for(let r=.05;r<=1;r+=.05)grid.push(r);grid.push(1.5,2,3,5,10,25,100);
+  for(let i=1;i<grid.length;i++){let a=grid[i-1],b=grid[i],fa=npv(a,c),fb=npv(b,c);
+    if(fa===0)return a;
+    if(fa*fb<=0){for(let k=0;k<100;k++){const m=(a+b)/2,fm=npv(m,c);if(fa*fm<=0)b=m;else{a=m;fa=fm}}return(a+b)/2}}
+  return null;
+}
+function mirr(c,r){const n=c.length-1;let pv=0,fv=0;c.forEach((v,t)=>{if(v<0)pv-=v/Math.pow(1+r,t);else fv+=v*Math.pow(1+r,n-t)});return pv&&fv?Math.pow(fv/pv,1/n)-1:null}
+function payback(c){let acc=0,res=null;c.forEach((v,t)=>{const prev=acc;acc+=v;if(acc<-1e-9)res=null;else if(res===null)res=t&&prev<0?t-1+(-prev/v):0});return res}
+function calc(p){
+  const r=p.rate/100,c=net(p),n=c.length-1,N=npv(r,c),disc=c.map((v,t)=>v/Math.pow(1+r,t));
+  const pvPos=sum(disc.filter(v=>v>0)),pvNeg=-sum(disc.filter(v=>v<0));
+  const capital=-sum(c.filter(v=>v<0)),total=sum(c);
+  const R={r,c,n,disc,npv:N,irr:irr(c),mirr:mirr(c,r),pi:pvNeg?pvPos/pvNeg:null,pb:payback(c),dpb:payback(disc),roi:capital?total/capital:null,total,capital,
+    eaa:r?N*r/(1-Math.pow(1+r,-n)):N/n,multi:signChanges(c)>1};
+  R.stress=npv(r,p.flows.map(f=>f.i*.9-f.o));
+  const notes=[];
+  if(N>0)notes.push(`NPV positif: menambah nilai ${rp(N)} setelah imbal hasil minimum ${dec(p.rate)}%.`);
+  else notes.push(`NPV tidak positif (${rp(N)}): imbal hasil minimum ${dec(p.rate)}% belum terlampaui.`);
+  if(R.dpb===null)notes.push('Modal tidak kembali secara terdiskonto dalam umur proyek.');
+  else notes.push(`Balik modal terdiskonto dalam ${yr(R.dpb)} dari umur ${n} tahun.`);
+  if(N>0)notes.push(R.stress>0?'Masih untung walau pemasukan turun 10%.':'Menjadi rugi jika pemasukan turun 10%.');
+  if(p.target&&(R.pb===null||R.pb>p.target))notes.push(`Balik modal melewati target Anda (${dec(p.target,1)} tahun).`);
+  if(R.multi)notes.push('Arus kas berganti tanda lebih dari sekali, jadi IRR bisa lebih dari satu. Utamakan NPV dan MIRR.');
+  const late=R.dpb===null||R.dpb>n*.75||(p.target&&(R.pb===null||R.pb>p.target));
+  [R.cls,R.verdict]=N<=0?['b','Tidak Layak']:(R.stress<=0||late)?['w','Layak Bersyarat']:['g','Layak'];
+  R.notes=notes;return R;
+}
+const metrics=R=>[
+ ['Net Present Value (NPV)',rp(R.npv),'Nilai tambah dalam uang hari ini. Layak jika di atas 0.'],
+ ['Internal Rate of Return (IRR)',pc(R.irr),'Imbal hasil tahunan proyek. Bandingkan dengan tingkat diskonto.'],
+ ['Modified IRR (MIRR)',pc(R.mirr),'IRR dengan asumsi hasil diinvestasikan ulang pada tingkat diskonto.'],
+ ['Profitability Index (PI)',R.pi===null?'—':dec(R.pi),'Nilai kini manfaat per Rp1 biaya. Layak jika di atas 1.'],
+ ['Payback period',yr(R.pb),'Waktu sampai modal kembali.'],
+ ['Discounted payback',yr(R.dpb),'Waktu balik modal dengan nilai waktu uang.'],
+ ['ROI total',pc(R.roi),'Total arus kas bersih dibanding total arus kas negatif.'],
+ ['Nilai tahunan setara (EAA)',rp(R.eaa),'NPV yang diratakan per tahun, untuk membandingkan umur berbeda.']];
+function sensitivity(p){
+  const base=calc(p).npv,f=(ki,ko,k0,dr)=>npv((p.rate/100)*(1+dr),p.flows.map((x,t)=>t?x.i*(1+ki)-x.o*(1+ko):(x.i-x.o*(1+k0))));
+  const v=[['Pemasukan',d=>f(d,0,0,0)],['Biaya operasional',d=>f(0,d,0,0)],['Pengeluaran tahun 0',d=>f(0,0,d,0)],['Tingkat diskonto',d=>f(0,0,0,d)]];
+  return{base,rows:v.map(([l,g])=>({l,lo:g(-.2),hi:g(.2)})).sort((a,b)=>Math.abs(b.hi-b.lo)-Math.abs(a.hi-a.lo))};
+}
+function monte(p){
+  let s=12345;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,tri=()=>rnd()+rnd()-1;
+  const out=[];
+  for(let k=0;k<mc.n;k++){const r=Math.max(-.9,p.rate/100+tri()*mc.rP/100);
+    out.push(npv(r,p.flows.map((f,t)=>t?f.i*(1+tri()*mc.inP/100)-f.o*(1+tri()*mc.outP/100):f.i-f.o*(1+tri()*mc.outP/100))))}
+  out.sort((a,b)=>a-b);
+  const q=x=>out[Math.floor(x*(out.length-1))];
+  return{out,mean:sum(out)/out.length,p5:q(.05),p50:q(.5),p95:q(.95),loss:out.filter(v=>v<0).length/out.length};
+}
+
+/* ---------- Grafik ---------- */
+function chart(id,cfg){
+  const el=document.getElementById(id);if(!el)return;
+  if(!window.Chart){el.parentNode.innerHTML='<p class="hint">Grafik butuh koneksi internet untuk memuat pustaka.</p>';return}
+  charts[id]?.destroy();Chart.defaults.font.family="'Plus Jakarta Sans', system-ui, sans-serif";Chart.defaults.color='#82566B';
+  cfg.options={maintainAspectRatio:false,...cfg.options};charts[id]=new Chart(el,cfg);
+}
+const money={ticks:{callback:v=>short(v)},grid:{color:'#F4CFDF'}};
+const tip={callbacks:{label:x=>(x.dataset.label?x.dataset.label+': ':'')+rp(Array.isArray(x.raw)?x.raw[1]-x.raw[0]:x.raw)}};
+const box=(id,title,wide)=>`<div class="card${wide?' wide':''}"><h3>${title}</h3><div class="chart"><canvas id="${id}" role="img" aria-label="${title}"></canvas></div></div>`;
+const kpi=(l,v,h,c='')=>`<div class="k"><small>${l}</small><b class="${c}">${v}</b><p>${h}</p></div>`;
+const ico=p=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC={ov:ico('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),data:ico('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>'),dash:ico('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),ana:ico('<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>'),rat:ico('<path d="M5 19L19 5"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>'),sim:ico('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),fc:ico('<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>'),anom:ico('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),lap:ico('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'),inv:ico('<path d="M12 3v18M16 7.5C16 6 14.2 5 12 5s-4 1-4 2.5S9.8 10 12 10s4 1.5 4 3-1.8 2.5-4 2.5-4-1-4-2.5"/>'),priv:ico('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>')};
+const SUB={beranda:'Kelayakan investasi Anda sekilas.',metode:'Skor kelayakan, perhitungan, skenario, dan rekomendasi.',input:'Isi manual atau unggah file.',banding:'Pilih proyek yang paling bernilai.',risiko:'Uji ketahanan rencana Anda.',unduh:'Simpan dan bagikan hasil analisis.'};
+function welcome(){
+  const h=new Date().getHours(),g=h<11?'Selamat pagi':h<15?'Selamat siang':h<18?'Selamat sore':'Selamat malam';
+  return`<div class="welcome${P.length?' mini':''}"><div><svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F9A8D4"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lg2)"/><path d="M10 34l9-10 7 5 12-15M30 14h8v8" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="tag">Analisis cermat, keputusan investasi tepat.</p><h2>${g}! ${P.length?'Ini hasil analisis investasi Anda':'Mulai dengan rencana investasi Anda'}</h2><p>${P.length?'Pilih proyek di kanan atas, lalu telusuri hasilnya.':'Ikuti tiga langkah ini.'}</p></div><svg class="ill" viewBox="0 0 220 140" aria-hidden="true"><rect x="20" y="80" width="26" height="50" rx="6" fill="#F9A8D4"/><rect x="62" y="60" width="26" height="70" rx="6" fill="#F472B6"/><rect x="104" y="40" width="26" height="90" rx="6" fill="#EC4899"/><rect x="146" y="20" width="26" height="110" rx="6" fill="#DB2777"/><path d="M26 68L68 46L110 32L152 14" stroke="#4A1230" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="152" cy="14" r="7" fill="#FBBF24"/></svg></div>`;
+}
+const emptyView=()=>tab!='beranda'?`<div class="card empty"><h2>Belum ada data</h2><p>Masukkan data atau coba data contoh dulu.</p><div class="row"><button class="btn" data-go="input">Input manual</button><button class="btn alt" data-act="sample">Pakai data contoh</button></div></div>`:welcome()+`<div class="steps"><div class="card"><span class="num">1</span><h3>Masukkan data</h3><p>Isi arus kas manual, unggah file Excel atau CSV, atau coba data contoh.</p><div class="row"><button class="btn" data-act="import">Unggah file</button><button class="btn alt" data-go="input">Input manual</button><button class="btn alt" data-act="sample">Pakai data contoh</button></div></div><div class="card"><span class="num">2</span><h3>Baca hasilnya</h3><p>NPV, IRR, payback, grafik, dan penjelasan sederhana muncul otomatis.</p></div><div class="card"><span class="num">3</span><h3>Ambil keputusan</h3><p>Bandingkan proyek, uji risikonya, lalu unduh laporan.</p></div></div>`;
+
+/* ---------- Halaman ---------- */
+const V={};
+V.beranda=p=>{
+  const R=calc(p);
+  return[welcome()+`<div class="verdict ${R.cls}" ><div class="seal">${R.cls=='g'?'✓':R.cls=='w'?'!':'✕'}</div><div><h2>${R.verdict}</h2><strong>${esc(p.name)}</strong><ul>${R.notes.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+  <div class="kpis">${kpi('NPV',short(R.npv),rp(R.npv),R.npv>0?'pos':'neg')}${kpi('IRR',pc(R.irr),'Diskonto '+dec(p.rate)+'%')}${kpi('Profitability Index',R.pi===null?'—':dec(R.pi),'Layak jika di atas 1')}${kpi('Payback',yr(R.pb),'Terdiskonto: '+yr(R.dpb))}</div>
+  <div class="grid">${box('c1','Arus kas bersih per tahun')}${box('c2','Akumulasi: nominal dan terdiskonto')}
+  <div class="card wide"><h3>Semua ukuran kelayakan</h3><div class="tbl"><table><tr><th>Ukuran</th><th class="n">Hasil</th><th>Artinya</th></tr>${metrics(R).map(m=>`<tr><td><b>${m[0]}</b></td><td class="n">${m[1]}</td><td>${m[2]}</td></tr>`).join('')}</table></div></div>
+  <div class="card wide"><h3>Rincian arus kas</h3><div class="tbl"><table><tr><th>Tahun</th><th class="n">Pemasukan</th><th class="n">Pengeluaran</th><th class="n">Arus bersih</th><th class="n">Nilai kini</th><th class="n">Akumulasi nilai kini</th></tr>${(()=>{let a=0;return p.flows.map((f,t)=>{a+=R.disc[t];return`<tr><td>${t}</td><td class="n">${rp(f.i)}</td><td class="n">${rp(f.o)}</td><td class="n ${R.c[t]<0?'neg':'pos'}">${rp(R.c[t])}</td><td class="n">${rp(R.disc[t])}</td><td class="n">${rp(a)}</td></tr>`}).join('')})()}</table></div></div></div>`,
+  ()=>{const L=R.c.map((_,t)=>'Th '+t),acc=a=>{let s=0;return a.map(v=>s+=v)};
+    chart('c1',{type:'bar',data:{labels:L,datasets:[{data:R.c,backgroundColor:R.c.map(v=>v<0?'#BF4342':'#15805F'),borderRadius:7}]},options:{scales:{y:money},plugins:{legend:{display:false},tooltip:tip}}});
+    chart('c2',{type:'line',data:{labels:L,datasets:[{label:'Nominal',data:acc(R.c),borderColor:'#C02668',tension:.25},{label:'Terdiskonto',data:acc(R.disc),borderColor:'#E0A100',borderDash:[6,4],tension:.25}]},options:{scales:{y:money},plugins:{tooltip:tip}}})}];
+};
+
+/* ---------- Analisis investasi ---------- */
+let wi={i:0,o:0,r:0},sub='utama';
+const shift=(p,i,o,r)=>({...p,rate:Math.max(-90,p.rate+r),flows:p.flows.map((f,t)=>t?{i:f.i*(1+i/100),o:f.o*(1+o/100)}:{...f})});
+function deep(p){
+  const R=calc(p),lim=p.target||R.n,r=R.r;
+  const pv=k=>sum(p.flows.map((f,t)=>t?f[k]/Math.pow(1+r,t):0));
+  const pin=pv('i'),pout=pv('o'),cap=Math.max(0,-R.c[0]),avg=sum(R.c.slice(1))/R.n;
+  const checks=[
+    ['NPV lebih dari 0',rp(R.npv),R.npv>0,30],
+    ['IRR di atas diskonto',pc(R.irr),!R.multi&&R.irr!==null&&R.irr>r,20],
+    ['MIRR di atas diskonto',pc(R.mirr),R.mirr!==null&&R.mirr>r,10],
+    ['Profitability Index di atas 1',R.pi===null?'—':dec(R.pi),R.pi!==null&&R.pi>1,10],
+    ['Payback dalam batas '+dec(lim,1)+' tahun',yr(R.pb),R.pb!==null&&R.pb<=lim,10],
+    ['Discounted payback dalam umur proyek',yr(R.dpb),R.dpb!==null,5],
+    ['Tetap untung saat pemasukan turun 10%',rp(R.stress),R.stress>0,15]];
+  const score=sum(checks.filter(c=>c[2]).map(c=>c[3]));
+  const room=base=>R.npv>0&&base>0?R.npv/base:null;
+  const limits=[
+    ['Pemasukan boleh turun hingga',room(pin),'Lewat dari ini NPV menjadi negatif'],
+    ['Pengeluaran operasional boleh naik hingga',room(pout),'Berlaku untuk tahun 1 dan seterusnya'],
+    ['Pengeluaran awal boleh membengkak hingga',room(p.flows[0].o),'Pengeluaran pada tahun 0'],
+    ['Diskonto maksimum (IRR)',R.multi?null:R.irr,'Biaya modal tertinggi yang masih tertutup']];
+  const sc=[['Pesimis',-15,10,2],['Dasar',0,0,0],['Optimis',10,-5,-1]].map(([l,i,o,d])=>({l,i,o,d,R:calc(shift(p,i,o,d))}));
+  const extra=[['Modal tahun 0',rp(cap)],['Rata-rata arus bersih per tahun',rp(avg)],['Accounting Rate of Return (perkiraan)',cap?pc((avg-cap/R.n)/(cap/2)):'—'],['Nilai kini pemasukan (tahun 1+)',rp(pin)],['Nilai kini pengeluaran (tahun 1+)',rp(pout)],['Total arus kas bersih',rp(R.total)]];
+  const tips=[];
+  if(R.npv<=0){tips.push('Tunda keputusan. Cari cara menaikkan pemasukan, menekan biaya, atau menurunkan modal awal.');if(pin>0)tips.push(`Agar impas, pemasukan tahunan perlu naik sekitar ${pc(-R.npv/pin)}.`)}
+  else{tips.push('Proyek menambah nilai pada asumsi saat ini.');if(room(pin)!==null&&room(pin)<.15)tips.push('Batas aman pemasukan tipis. Pastikan proyeksi penjualan didukung data pasar.');if(sc[0].R.npv<=0)tips.push('Skenario pesimis merugi. Siapkan rencana mitigasi atau lakukan investasi bertahap.')}
+  if(R.pb===null||R.pb>lim)tips.push('Pengembalian modal lambat. Periksa kecukupan kas selama masa tunggu.');
+  tips.push('Validasi angka arus kas dan tingkat diskonto sebelum disetujui.');
+  return{R,lim,checks,score,limits,sc,extra,tips};
+}
+const grade=s=>s>=80?['Sangat kuat','g']:s>=60?['Cukup baik','w']:['Lemah','b'];
+function gauge(s){const col={g:'#0E9F6E',w:'#E0A100',b:'#D8485A'}[grade(s)[1]];return`<svg viewBox="0 0 200 116" width="230" role="img" aria-label="Skor kelayakan ${s} dari 100"><path d="M18 100a82 82 0 0 1 164 0" fill="none" stroke="#FADCE9" stroke-width="18" stroke-linecap="round"/>${s?`<path d="M18 100a82 82 0 0 1 164 0" fill="none" stroke="${col}" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="${s} 200"/>`:''}<text x="100" y="92" text-anchor="middle" font-size="42" font-weight="800" fill="#4A1230">${s}</text><text x="100" y="112" text-anchor="middle" font-size="12" fill="#82566B">dari 100</text></svg>`}
+const table=(h,rows)=>`<div class="tbl"><table><tr>${h.map((x,i)=>`<th${i?' class="n"':''}>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((x,i)=>`<td${i?' class="n"':''}>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const SUBS=[['utama','Skor & Indikator'],['hitung','NPV · IRR · Payback'],['skenario','Skenario & Simulasi'],['saran','Rekomendasi']];
+V.metode=p=>{
+  const D=deep(p),R=D.R,[gl,gc]=grade(D.score),acc=x=>{let s=0;return x.map(v=>s+=v)},L=R.c.map((_,t)=>'Th '+t);
+  const b=(ok,y,n)=>`<span class="bd ${ok?'g':'b'}">${ok?y:n}</span>`;
+  const card=(t,v,d,badge)=>`<div class="big"><strong>${t}</strong><b>${v}</b><p>${d}</p>${badge}</div>`;
+  const nav=`<div class="seg">${SUBS.map(x=>`<button class="${x[0]==sub?'on':''}" data-sub="${x[0]}" aria-pressed="${x[0]==sub}">${x[1]}</button>`).join('')}</div>`;
+  const trio=`<div class="trio">${card('Net Present Value (NPV)',short(R.npv),rp(R.npv)+' pada diskonto '+dec(p.rate)+'%',b(R.npv>0,'Layak: NPV > 0','Tidak layak: NPV ≤ 0'))}
+  ${card('Internal Rate of Return (IRR)',pc(R.irr),'Dibandingkan imbal hasil minimum '+dec(p.rate)+'%.'+(R.multi?' IRR bisa lebih dari satu, utamakan NPV.':''),R.irr===null||R.multi?'<span class="bd w">Cek NPV</span>':b(R.irr>R.r,'Di atas diskonto','Tidak di atas diskonto'))}
+  ${card('Payback Period',yr(R.pb),'Terdiskonto: '+yr(R.dpb)+'. Batas: '+dec(D.lim,1)+' tahun ('+(p.target?'target Anda':'umur proyek')+').',b(R.pb!==null&&R.pb<=D.lim,'Dalam batas','Melewati batas'))}</div>`;
+  let body,after;
+  if(sub=='utama'){
+    body=`<div class="card score">${gauge(D.score)}<div><span class="bd ${gc}">${gl}</span><h2>${esc(p.name)}</h2><p>Keputusan: <b>${R.verdict}</b>. Memenuhi ${D.checks.filter(c=>c[2]).length} dari ${D.checks.length} kriteria. Skor adalah ringkasan berbobot dari checklist di bawah.</p></div></div>${trio}
+    <div class="grid"><div class="card wide"><h3>Checklist kriteria kelayakan</h3>${table(['Kriteria','Hasil','Bobot','Status'],D.checks.map(c=>[c[0],c[1],c[3],b(c[2],'✓ Terpenuhi','✕ Belum')]))}</div>
+    <div class="card"><h3>Indikator tambahan</h3>${table(['Indikator','Nilai'],[['MIRR',pc(R.mirr)],['Profitability Index',R.pi===null?'—':dec(R.pi)],['ROI total',pc(R.roi)],['Nilai tahunan setara (EAA)',rp(R.eaa)],...D.extra])}</div>
+    <div class="card"><h3>Batas aman (titik impas NPV)</h3>${D.limits.map(l=>`<div class="lim"><div><b>${l[0]}</b><small>${l[2]}</small></div><strong class="${l[1]===null?'neg':''}">${l[1]===null?'—':pc(l[1])}</strong></div>`).join('')}<p class="hint">Tiap batas dihitung dengan asumsi variabel lain tetap. Tanda — berarti tidak ada ruang aman atau tidak dapat dihitung.</p></div></div>`;
+    after=()=>{};
+  }else if(sub=='hitung'){
+    let a=0,d=0,w=0;
+    body=trio+`<div class="grid">${box('m1','Kurva NPV (titik potong nol = IRR)')}${box('m2','Titik balik modal')}${box('m3','Pembentukan NPV dari tahun ke tahun',true)}
+    <div class="card wide"><h3>Langkah perhitungan</h3><p class="hint" style="margin:0 0 12px">NPV = Σ arus bersih ÷ (1 + diskonto)<sup>tahun</sup>. IRR = diskonto yang membuat NPV nol. Payback = saat akumulasi arus kas mencapai nol.</p>${table(['Tahun','Arus bersih','Faktor diskonto','Nilai kini','Akumulasi (payback)','Akumulasi terdiskonto'],R.c.map((v,t)=>{a+=v;d+=R.disc[t];return[t,rp(v),dec(1/Math.pow(1+R.r,t),4),rp(R.disc[t]),`<span class="${a<0?'neg':'pos'}">${rp(a)}</span>`,`<span class="${d<0?'neg':'pos'}">${rp(d)}</span>`]}))}</div></div>`;
+    after=()=>{const max=Math.min(200,Math.max(40,Math.ceil(Math.max(R.irr||0,R.r)*150/10)*10)),rs=Array.from({length:21},(_,i)=>i*max/20);
+      chart('m1',{type:'line',data:{labels:rs.map(r=>r+'%'),datasets:[{label:'NPV',data:rs.map(r=>npv(r/100,R.c)),borderColor:'#C02668',backgroundColor:'#C0266822',fill:'origin',pointRadius:0}]},options:{scales:{y:money},plugins:{legend:{display:false},tooltip:tip}}});
+      chart('m2',{type:'line',data:{labels:L,datasets:[{label:'Nominal',data:acc(R.c),borderColor:'#C02668'},{label:'Terdiskonto',data:acc(R.disc),borderColor:'#E0A100',borderDash:[6,4]}]},options:{scales:{y:money},plugins:{tooltip:tip}}});
+      chart('m3',{type:'bar',data:{labels:[...L,'NPV'],datasets:[{data:[...R.disc.map(v=>{const x=w;w+=v;return[x,w]}),[0,R.npv]],backgroundColor:[...R.disc.map(v=>v<0?'#D8485A':'#0E9F6E'),'#C02668'],borderRadius:5}]},options:{scales:{y:money},plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>rp(x.dataIndex<R.disc.length?R.disc[x.dataIndex]:R.npv)}}}}})};
+  }else if(sub=='skenario'){
+    const sl=(k,l,min,max,u)=>`<label>${l}: <output id="o-${k}">${wi[k]>0?'+':''}${wi[k]}${u}</output><input type="range" min="${min}" max="${max}" step="1" value="${wi[k]}" data-wi="${k}"></label>`;
+    body=`<div class="trio">${D.sc.map(x=>card('Skenario '+x.l,short(x.R.npv),`Pemasukan ${x.i>0?'+':''}${x.i}%, pengeluaran ${x.o>0?'+':''}${x.o}%, diskonto ${x.d>0?'+':''}${x.d} poin.<br>IRR ${pc(x.R.irr)} · Payback ${yr(x.R.pb)}`,`<span class="bd ${x.R.cls}">${x.R.verdict}</span>`)).join('')}</div>
+    <div class="grid">${box('m4','NPV per skenario')}<div class="card"><h3>Simulasi cepat</h3><div class="sliders">${sl('i','Perubahan pemasukan',-50,50,'%')}${sl('o','Perubahan pengeluaran',-50,50,'%')}${sl('r','Perubahan diskonto',-10,10,' poin')}</div><div id="wiOut" aria-live="polite"></div><div class="row"><button class="btn alt sm" data-act="wiReset">Kembalikan ke dasar</button></div></div></div>`;
+    after=()=>{
+      chart('m4',{type:'bar',data:{labels:D.sc.map(x=>x.l),datasets:[{data:D.sc.map(x=>x.R.npv),backgroundColor:D.sc.map(x=>x.R.npv>0?'#0E9F6E':'#D8485A'),borderRadius:8}]},options:{scales:{y:money},plugins:{legend:{display:false},tooltip:tip}}});
+      const show=()=>{const x=calc(shift(p,wi.i,wi.o,wi.r));$('#wiOut').innerHTML=table(['Ukuran','Dasar','Simulasi'],[['NPV',short(R.npv),`<b class="${x.npv>0?'pos':'neg'}">${short(x.npv)}</b>`],['IRR',pc(R.irr),pc(x.irr)],['Payback',yr(R.pb),yr(x.pb)],['Keputusan',R.verdict,`<span class="bd ${x.cls}">${x.verdict}</span>`]])};
+      $$('[data-wi]').forEach(el=>el.oninput=()=>{const k=el.dataset.wi;wi[k]=+el.value;$('#o-'+k).textContent=(wi[k]>0?'+':'')+wi[k]+(k=='r'?' poin':'%');show()});show();
+    };
+  }else{
+    body=`<div class="verdict ${R.cls}"><div class="seal">${R.cls=='g'?'✓':R.cls=='w'?'!':'✕'}</div><div><h2>${R.verdict}</h2><strong>Skor ${D.score}/100 · ${gl}</strong><ul>${R.notes.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+    <div class="grid"><div class="card wide"><h3>Langkah yang disarankan</h3>${D.tips.map((t,i)=>`<div class="tip"><span class="num">${i+1}</span><p>${t}</p></div>`).join('')}</div></div><div class="row" style="margin:0"><button class="btn" data-go="unduh">Buat laporan lengkap</button><button class="btn alt" data-go="risiko">Lihat risiko &amp; sensitivitas</button></div>`;
+    after=()=>{};
+  }
+  return[nav+body,after];
+};
+
+const blank=()=>({name:'',rate:12,target:0,flows:[{i:0,o:0},{i:0,o:0},{i:0,o:0},{i:0,o:0},{i:0,o:0},{i:0,o:0}]});
+const num=v=>v?v.toLocaleString('id-ID'):'';
+function pNum(v){
+  if(typeof v=='number')return v;
+  let s=String(v??'').trim();if(!s||s=='-')return 0;
+  const neg=/^\(.*\)$/.test(s)||/^\s*(rp\.?\s*)?-/i.test(s);
+  s=s.replace(/rp\.?/ig,'').replace(/[()\s-]/g,'');
+  if(!/^[\d.,]+$/.test(s))return NaN;
+  if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'').replace(',','.');
+  else if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');
+  else s=s.replace(',','.');
+  const n=Number(s);return neg?-n:n;
+}
+V.input=()=>{
+  if(!draft)draft=blank();const d=draft;
+  return[`<div class="grid"><div class="card wide"><h3>${editing<0?'Input manual proyek baru':'Ubah proyek'}</h3>
+  <div class="fields"><label>Nama proyek<input id="dn" value="${esc(d.name)}" placeholder="Contoh: Buka cabang kedua" maxlength="60"></label>
+  <label>Tingkat diskonto per tahun (%)<input id="dr" inputmode="decimal" value="${String(d.rate).replace('.',',')}"></label>
+  <label>Target balik modal (tahun, opsional)<input id="dt" inputmode="decimal" value="${d.target?String(d.target).replace('.',','):''}"></label></div>
+  <p class="hint">Tahun 0 adalah saat modal dikeluarkan: isi modal di kolom Pengeluaran. Nilai sisa aset ditambahkan ke pemasukan tahun terakhir.</p>
+  <div class="tbl"><table><tr><th>Tahun</th><th class="n">Pemasukan (Rp)</th><th class="n">Pengeluaran (Rp)</th><th class="n">Arus bersih</th></tr>${d.flows.map((f,t)=>`<tr><td>${t}</td><td class="n"><input inputmode="numeric" aria-label="Pemasukan tahun ${t}" data-t="${t}" data-k="i" value="${num(f.i)}" placeholder="0"></td><td class="n"><input inputmode="numeric" aria-label="Pengeluaran tahun ${t}" data-t="${t}" data-k="o" value="${num(f.o)}" placeholder="0"></td><td class="n" id="nt${t}">${rp(f.i-f.o)}</td></tr>`).join('')}</table></div>
+  <div class="row"><button class="btn alt sm" data-act="addY">+ Tambah tahun</button><button class="btn alt sm" data-act="delY">− Hapus tahun terakhir</button><button class="btn alt sm" data-act="copyY">Salin tahun 1 ke tahun berikutnya</button></div>
+  <div class="row"><button class="btn" data-act="saveP">Simpan dan analisis</button><button class="btn alt" data-act="newP">Kosongkan formulir</button></div></div>
+  <div class="card"><h3>Impor dari file</h3><div class="drop" id="drop" tabindex="0" role="button" data-act="import"><b>Tarik file ke sini atau klik untuk memilih</b><p class="hint">Excel (.xlsx, .xls), CSV, atau cadangan JSON INVESTARA</p></div>
+  <p class="hint">Kolom: <b>Proyek, Tahun, Pemasukan, Pengeluaran, Diskonto</b>. Bisa juga memakai satu kolom <b>Arus Kas</b> (negatif untuk modal). Beberapa proyek boleh dalam satu file. Proyek bernama sama akan diperbarui.</p>
+  <div class="row"><button class="btn alt sm" data-act="tplX">Unduh template Excel</button><button class="btn alt sm" data-act="tplC">Unduh template CSV</button></div></div>
+  <div class="card"><h3>Proyek tersimpan (${P.length})</h3>${P.length?`<div class="tbl"><table>${P.map((q,i)=>`<tr><td><b>${esc(q.name)}</b></td><td class="n"><button class="btn alt sm" data-act="edit" data-i="${i}">Ubah</button> <button class="btn alt sm" data-act="del" data-i="${i}">Hapus</button></td></tr>`).join('')}</table></div><div class="row"><button class="btn alt sm" data-act="clear">Hapus semua data</button></div>`:'<p class="hint">Belum ada.</p><div class="row"><button class="btn gold sm" data-act="sample">Muat data contoh</button></div>'}</div></div>`,
+  ()=>{
+    $('#dn').oninput=e=>d.name=e.target.value;
+    $('#dr').oninput=e=>d.rate=e.target.value.trim()?pNum(e.target.value):NaN;
+    $('#dt').oninput=e=>d.target=pNum(e.target.value)||0;
+    $$('[data-t]').forEach(el=>{el.oninput=()=>{const t=+el.dataset.t,v=pNum(el.value),bad=!Number.isFinite(v)||v<0;el.style.borderColor=bad?'var(--bad)':'';d.flows[t][el.dataset.k]=bad?NaN:v;const x=d.flows[t].i-d.flows[t].o;$('#nt'+t).textContent=Number.isFinite(x)?rp(x):'cek angka'};el.onblur=()=>{const v=d.flows[+el.dataset.t][el.dataset.k];if(Number.isFinite(v))el.value=num(v)}});
+    const z=$('#drop');z.ondragover=e=>{e.preventDefault();z.classList.add('over')};z.ondragleave=()=>z.classList.remove('over');z.ondrop=e=>{e.preventDefault();z.classList.remove('over');e.dataTransfer.files[0]&&readFile(e.dataTransfer.files[0])};
+  }];
+};
+
+V.banding=()=>{
+  const A=P.map((p,i)=>({p,i,R:calc(p)})).sort((a,b)=>b.R.npv-a.R.npv),best=A[0],diff=new Set(A.map(a=>a.R.n)).size>1;
+  return[`<div class="grid"><div class="card wide"><h3>Peringkat proyek berdasarkan NPV</h3><div class="tbl"><table><tr><th>#</th><th>Proyek</th><th class="n">Modal tahun 0</th><th class="n">NPV</th><th class="n">IRR</th><th class="n">PI</th><th class="n">Payback</th><th class="n">EAA</th><th>Keputusan</th></tr>${A.map((a,k)=>`<tr><td>${k+1}</td><td><b>${esc(a.p.name)}</b></td><td class="n">${short(Math.max(0,-a.R.c[0]))}</td><td class="n ${a.R.npv>0?'pos':'neg'}">${short(a.R.npv)}</td><td class="n">${pc(a.R.irr)}</td><td class="n">${a.R.pi===null?'—':dec(a.R.pi)}</td><td class="n">${a.R.pb===null?'—':dec(a.R.pb,1)+' th'}</td><td class="n">${short(a.R.eaa)}</td><td><span class="bd ${a.R.cls}">${a.R.verdict}</span></td></tr>`).join('')}</table></div>
+  <p class="hint">${P.length<2?'Tambahkan proyek lain untuk membandingkan.':best.R.npv>0?`NPV tertinggi: <b>${esc(best.p.name)}</b>.${diff?' Umur proyek berbeda, jadi periksa juga kolom EAA sebelum memilih.':''}`:'Tidak ada proyek dengan NPV positif.'}</p></div>
+  ${box('c3','Perbandingan NPV')}${box('c4','Profil NPV terhadap tingkat diskonto')}</div>`,
+  ()=>{const col=['#C02668','#E0A100','#BF4342','#A13E6B','#7B5EA7','#4F7D6B'];
+    chart('c3',{type:'bar',data:{labels:A.map(a=>a.p.name),datasets:[{data:A.map(a=>a.R.npv),backgroundColor:A.map(a=>a.R.npv>0?'#15805F':'#BF4342'),borderRadius:7}]},options:{indexAxis:'y',scales:{x:money},plugins:{legend:{display:false},tooltip:tip}}});
+    const rs=Array.from({length:21},(_,i)=>i*2);
+    chart('c4',{type:'line',data:{labels:rs.map(r=>r+'%'),datasets:P.map((p,i)=>({label:p.name,data:rs.map(r=>npv(r/100,net(p))),borderColor:col[i%6],pointRadius:0,tension:.2}))},options:{scales:{y:money},plugins:{tooltip:tip}}})}];
+};
+
+V.risiko=p=>{
+  const S=sensitivity(p),M=monte(p),dr=[-4,-2,0,2,4],di=[-20,-10,0,10,20];
+  return[`<div class="grid">${box('c5','Sensitivitas NPV (perubahan ±20%)',true)}
+  <div class="card wide"><h3>Matriks NPV: pemasukan × tingkat diskonto</h3><div class="tbl"><table><tr><th>Pemasukan \\ Diskonto</th>${dr.map(d=>`<th class="n">${dec(p.rate+d,1)}%</th>`).join('')}</tr>${di.map(i=>`<tr><td><b>${i>0?'+':''}${i}%</b></td>${dr.map(d=>{const v=npv((p.rate+d)/100,p.flows.map((f,t)=>(t?f.i*(1+i/100):f.i)-f.o));return`<td class="n" style="background:${v>0?'#d9f0e5':'#f8dddb'}">${short(v)}</td>`}).join('')}</tr>`).join('')}</table></div></div>
+  <div class="card wide"><h3>Simulasi Monte Carlo (${mc.n.toLocaleString('id-ID')} percobaan)</h3>
+  <div class="fields"><label>Ketidakpastian pemasukan (± %)<input type="number" min="0" max="100" data-mc="inP" value="${mc.inP}"></label><label>Ketidakpastian pengeluaran (± %)<input type="number" min="0" max="100" data-mc="outP" value="${mc.outP}"></label><label>Ketidakpastian diskonto (± poin)<input type="number" min="0" max="20" data-mc="rP" value="${mc.rP}"></label></div></div></div>
+  <div class="kpis">${kpi('Peluang rugi (NPV < 0)',pc(M.loss),'Dari seluruh percobaan',M.loss>.2?'neg':'pos')}${kpi('NPV median',short(M.p50),'Rata-rata '+short(M.mean))}${kpi('Skenario buruk (P5)',short(M.p5),'5% hasil berada di bawahnya')}${kpi('Skenario baik (P95)',short(M.p95),'5% hasil berada di atasnya')}</div>
+  <div class="grid">${box('c6','Sebaran kemungkinan NPV',true)}</div>`,
+  ()=>{
+    chart('c5',{type:'bar',data:{labels:S.rows.map(r=>r.l),datasets:[{label:'Variabel −20%',data:S.rows.map(r=>[S.base,r.lo]),backgroundColor:'#E0A100'},{label:'Variabel +20%',data:S.rows.map(r=>[S.base,r.hi]),backgroundColor:'#C02668'}]},options:{indexAxis:'y',scales:{x:money,y:{stacked:true}},plugins:{tooltip:{callbacks:{label:x=>x.dataset.label+': NPV '+rp(x.raw[1])}}}}});
+    const lo=M.out[0],w=(M.out.at(-1)-lo)/24||1,h=Array(24).fill(0);M.out.forEach(v=>h[Math.min(23,Math.floor((v-lo)/w))]++);
+    chart('c6',{type:'bar',data:{labels:h.map((_,i)=>short(lo+w*(i+.5))),datasets:[{label:'Jumlah percobaan',data:h,backgroundColor:h.map((_,i)=>lo+w*(i+.5)<0?'#BF4342':'#15805F')}]},options:{plugins:{legend:{display:false}},scales:{x:{grid:{display:false}}}}});
+    $$('[data-mc]').forEach(el=>el.onchange=()=>{mc[el.dataset.mc]=Math.min(+el.max,Math.max(0,+el.value||0));render()});
+  }];
+};
+
+V.unduh=p=>{
+  const c=(tag,t,d,a)=>`<div class="card dl"><span class="ico">${tag}</span><h3 style="margin:0">${t}</h3><p>${d}</p><button class="btn" data-act="${a}">Unduh</button></div>`;
+  return[`<div class="grid">${c('PDF','Laporan PDF',`Keputusan, ukuran kelayakan, arus kas, dan risiko untuk <b>${esc(p.name)}</b>.`,'pdf')}
+  ${c('XLSX','Buku kerja Excel','Semua proyek: ringkasan, dan arus kas dengan rumus NPV serta IRR.','xlsx')}
+  ${c('DOC','Dokumen Word','Laporan proyek terpilih yang bisa diedit di Word.','doc')}
+  ${c('CSV','Data arus kas','Semua proyek dalam format yang bisa diimpor kembali.','csv')}
+  ${c('PNG','Gambar grafik','Grafik akumulasi arus kas proyek terpilih.','png')}
+  ${c('JSON','Cadangan data','Simpan semua proyek untuk dibuka lagi nanti.','json')}</div>
+  <div class="card"><h3>Pratinjau laporan</h3><div class="tbl">${report(p)}</div><div class="row"><button class="btn alt" data-act="print">Cetak laporan</button></div></div>`,()=>{}];
+};
+
+/* ---------- Laporan & ekspor ---------- */
+const cashRows=p=>{const R=calc(p);let a=0;return p.flows.map((f,t)=>{a+=R.disc[t];return[t,rp(f.i),rp(f.o),rp(R.c[t]),rp(R.disc[t]),rp(a)]})};
+const HEAD=['Tahun','Pemasukan','Pengeluaran','Arus bersih','Nilai kini','Akumulasi'];
+const riskRows=p=>{const M=monte(p);return[['Peluang NPV negatif',pc(M.loss)],['NPV median',rp(M.p50)],['NPV P5',rp(M.p5)],['NPV P95',rp(M.p95)]]};
+const scRows=p=>deep(p).sc.map(x=>[x.l,`${x.i}% / ${x.o}% / ${x.d} poin`,rp(x.R.npv),pc(x.R.irr),x.R.verdict]);
+const SCH=['Skenario','Pemasukan / pengeluaran / diskonto','NPV','IRR','Keputusan'];
+const limRows=p=>deep(p).limits.map(l=>[l[0],l[1]===null?'-':pc(l[1])]);
+const assume=()=>`Monte Carlo ${mc.n} percobaan: pemasukan ±${mc.inP}%, pengeluaran ±${mc.outP}%, diskonto ±${mc.rP} poin (sebaran segitiga).`;
+const tbl=(h,r)=>`<table border="1" cellpadding="5" style="border-collapse:collapse;width:100%"><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join('')}</tr>`).join('')}</table>`;
+const today=()=>new Date().toLocaleDateString('id-ID',{dateStyle:'long'});
+function report(p){const R=calc(p);return`${company?`<p><b>${esc(company)}</b></p>`:''}<h2>Laporan Analisis Investasi</h2><p><b>${esc(p.name)}</b> · diskonto ${dec(p.rate)}% · umur ${R.n} tahun · ${today()}</p><h3 style="margin-top:14px">Keputusan: ${R.verdict}</h3><ul style="padding-left:20px">${R.notes.map(x=>`<li>${x}</li>`).join('')}</ul><h3 style="margin-top:14px">Ukuran kelayakan</h3>${tbl(['Ukuran','Hasil','Artinya'],metrics(R))}<h3 style="margin-top:14px">Arus kas</h3>${tbl(HEAD,cashRows(p))}<h3 style="margin-top:14px">Skor kelayakan: ${deep(p).score}/100</h3>${tbl(['Batas aman','Nilai'],limRows(p))}<h3 style="margin-top:14px">Skenario</h3>${tbl(SCH,scRows(p))}<h3 style="margin-top:14px">Rekomendasi</h3><ul>${deep(p).tips.map(t=>`<li>${t}</li>`).join('')}</ul><h3 style="margin-top:14px">Risiko</h3>${tbl(['Ukuran','Hasil'],riskRows(p))}<p style="font-size:12px">${assume()} Alat bantu hitung, bukan nasihat investasi.</p>`}
+function download(data,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const safe=s=>/^[=+\-@]/.test(s)?"'"+s:s;
+const q=x=>`"${String(x).replace(/"/g,'""')}"`;
+const COLS=['Proyek','Tahun','Pemasukan','Pengeluaran','Diskonto','Target'];
+const flat=list=>list.flatMap(p=>p.flows.map((f,t)=>[p.name,t,f.i,f.o,p.rate,p.target||'']));
+const toCSV=list=>'\ufeff'+[COLS,...flat(list)].map(r=>r.map((x,i)=>q(i?x:safe(x))).join(',')).join('\r\n');
+const need=(lib,n)=>{if(!lib){toast(n+' belum termuat. Periksa koneksi internet lalu muat ulang.');return false}return true};
+const E={
+  csv(){download(toCSV(P),'investara-arus-kas.csv','text/csv;charset=utf-8')},
+  json(){download(JSON.stringify({app:'INVESTARA',projects:P},null,2),'investara-cadangan.json','application/json')},
+  doc(){const p=P[cur];download('\ufeff<html><head><meta charset="utf-8"></head><body style="font-family:Calibri">'+report(p)+'</body></html>','Laporan-'+fname(p.name)+'.doc','application/msword')},
+  print(){$('#print').innerHTML=report(P[cur]);window.print()},
+  xlsx(){
+    if(!need(window.XLSX,'Pustaka Excel'))return;
+    const wb=XLSX.utils.book_new(),used=new Set(['ringkasan','data']);
+    const sheet=(aoa,w)=>{const s=XLSX.utils.aoa_to_sheet(aoa);s['!cols']=w.map(x=>({wch:x}));return s};
+    XLSX.utils.book_append_sheet(wb,sheet([['Proyek','Diskonto %','NPV','IRR %','MIRR %','PI','Payback (th)','Discounted payback (th)','EAA','Keputusan'],...P.map(p=>{const R=calc(p),n=(v,m=1)=>v===null?'-':+(v*m).toFixed(4);return[p.name,p.rate,Math.round(R.npv),n(R.irr,100),n(R.mirr,100),n(R.pi),n(R.pb),n(R.dpb),Math.round(R.eaa),R.verdict]})],[28,12,18,10,10,8,14,22,16,18]),'Ringkasan');
+    XLSX.utils.book_append_sheet(wb,sheet([COLS,...flat(P)],[28,8,16,16,10,8]),'Data');
+    P.forEach((p,k)=>{
+      const R=calc(p),last=p.flows.length+3,a=[['Proyek',p.name],['Diskonto',p.rate/100],[],['Tahun','Pemasukan','Pengeluaran','Arus bersih'],...p.flows.map((f,t)=>[t,f.i,f.o,{t:'n',v:R.c[t],f:`B${t+5}-C${t+5}`}]),[],
+        ['NPV',{t:'n',v:R.npv,f:p.flows.length>1?`D5+NPV(B2,D6:D${last+1})`:'D5'}],['IRR',R.irr===null?'-':{t:'n',v:R.irr,f:`IRR(D5:D${last+1})`,z:'0.00%'}]];
+      const s=sheet(a,[12,18,18,18]);s.B2.z='0.00%';
+      let base=p.name.replace(/[\\\/?*\[\]:']/g,' ').slice(0,26).trim()||'Proyek',nm=base,j=2;while(used.has(nm.toLowerCase()))nm=base+' '+j++;used.add(nm.toLowerCase());
+      XLSX.utils.book_append_sheet(wb,s,nm);
+    });
+    XLSX.writeFile(wb,'investara-analisis.xlsx');
+  },
+  pdf(){
+    if(!need(window.jspdf,'Pustaka PDF'))return;
+    const p=P[cur],R=calc(p),d=new jspdf.jsPDF();
+    if(!d.autoTable)return toast('Pustaka tabel PDF belum termuat. Gunakan tombol Cetak laporan.');
+    d.setFillColor(74,18,48);d.rect(0,0,210,30,'F');d.setTextColor(249,168,212);d.setFontSize(18);d.text(d.splitTextToSize(company||'INVESTARA',182)[0],14,13);d.setTextColor(255);d.setFontSize(11);d.text('Laporan Analisis Investasi - '+today(),14,22);
+    d.setTextColor(74,18,48);d.setFontSize(14);const nm=d.splitTextToSize(p.name,182);d.text(nm,14,41);let y=41+nm.length*6;
+    d.setFontSize(11);d.text(`Keputusan: ${R.verdict}  |  Diskonto ${dec(p.rate)}%  |  Umur ${R.n} tahun`,14,y);y+=6;
+    d.setFontSize(10);R.notes.forEach(n=>{const l=d.splitTextToSize('- '+n,182);d.text(l,14,y);y+=l.length*4.8});
+    const T=(head,body,start)=>{d.autoTable({startY:start,head:[head],body,styles:{fontSize:8.5},headStyles:{fillColor:[192,38,104]}});return d.lastAutoTable.finalY+8};
+    y=T(['Ukuran','Hasil','Artinya'],metrics(R),y+2);y=T(HEAD,cashRows(p),y);y=T(['Batas aman (skor '+deep(p).score+'/100)','Nilai'],limRows(p),y);y=T(SCH,scRows(p),y);y=T(['Rekomendasi'],deep(p).tips.map(t=>[t]),y);y=T(['Risiko','Hasil'],riskRows(p),y);
+    if(y>275){d.addPage();y=18}
+    d.setFontSize(8);d.text(d.splitTextToSize(assume()+' Alat bantu hitung, bukan nasihat investasi.',182),14,y);
+    d.save('Laporan-'+fname(p.name)+'.pdf');
+  },
+  png(){
+    if(!need(window.Chart,'Pustaka grafik'))return;
+    const p=P[cur],R=calc(p),cv=document.createElement('canvas');cv.width=1200;cv.height=650;
+    const acc=a=>{let s=0;return a.map(v=>s+=v)};
+    const ch=new Chart(cv,{type:'line',data:{labels:R.c.map((_,t)=>'Th '+t),datasets:[{label:'Akumulasi nominal',data:acc(R.c),borderColor:'#C02668'},{label:'Akumulasi terdiskonto',data:acc(R.disc),borderColor:'#E0A100'}]},options:{responsive:false,animation:false,devicePixelRatio:1,scales:{y:money},plugins:{title:{display:true,text:(company||'INVESTARA')+' - '+p.name,font:{size:22}}}},plugins:[{id:'bg',beforeDraw:c=>{const x=c.ctx;x.save();x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.restore()}}]});
+    const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='Grafik-'+fname(p.name)+'.png';a.click();ch.destroy();
+  },
+  tplC(){download(toCSV(samples().slice(0,1)),'template-investara.csv','text/csv;charset=utf-8')},
+  tplX(){if(!need(window.XLSX,'Pustaka Excel'))return;const wb=XLSX.utils.book_new(),s=XLSX.utils.aoa_to_sheet([COLS,...flat(samples().slice(0,1))]);s['!cols']=[{wch:26},{wch:8},{wch:16},{wch:16},{wch:10},{wch:8}];XLSX.utils.book_append_sheet(wb,s,'Arus Kas');XLSX.writeFile(wb,'template-investara.xlsx')}
+};
+
+/* ---------- Impor ---------- */
+function parseCSV(t){
+  t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0],sep=[';','\t',','].find(s=>first.includes(s))||',';
+  const rows=[[]];let c='',quo=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(quo){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else quo=false}else c+=ch}
+    else if(ch=='"')quo=true;else if(ch==sep){rows.at(-1).push(c);c=''}else if(ch=='\n'){rows.at(-1).push(c);c='';rows.push([])}else if(ch!='\r')c+=ch}
+  rows.at(-1).push(c);
+  const h=rows.shift();return rows.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])));
+}
+function fromRows(json,fallback){
+  const G={};
+  json.forEach((r,line)=>{
+    const k={};for(const a in r)k[a.toLowerCase().trim()]=r[a];
+    const g=(...n)=>{const f=Object.keys(k).find(y=>n.some(x=>y.startsWith(x)));return f===undefined?undefined:k[f]};
+    const ys=String(g('tahun','year','periode')??'').trim();if(!ys)return;
+    const t=Number(ys),bad=m=>{throw new Error(`Baris ${line+2}: ${m}`)};
+    if(!Number.isInteger(t)||t<0||t>100)bad('Tahun harus bilangan bulat 0 sampai 100 (bukan tahun kalender).');
+    const name=String(g('proyek','project','nama')||fallback).trim().replace(/^'(?=[=+\-@])/,'').slice(0,60);
+    const p=G[name]??={name,rate:12,target:0,map:{},hasRate:false};
+    const rt=g('diskonto','discount','rate'),tg=g('target');
+    if(String(rt??'').trim()!==''&&!p.hasRate){const v=pNum(String(rt).replace('%',''));if(!Number.isFinite(v)||v<=-100)bad('Diskonto tidak valid.');p.rate=v;p.hasRate=true}
+    if(String(tg??'').trim()!=='')p.target=pNum(tg)||0;
+    let i=pNum(g('pemasukan','inflow','penerimaan')),o=pNum(g('pengeluaran','outflow','biaya','modal'));
+    const nk=g('arus','cash','net');
+    if(nk!==undefined&&String(nk).trim()!==''){const v=pNum(nk);if(!Number.isFinite(v))bad('Arus Kas bukan angka.');i=Math.max(v,0);o=Math.max(-v,0)}
+    if(!Number.isFinite(i)||!Number.isFinite(o))bad('Nilai uang bukan angka.');
+    const f=p.map[t]??={i:0,o:0};f.i+=Math.abs(i);f.o+=Math.abs(o);
+  });
+  const out=Object.values(G).map(p=>{const n=Math.max(...Object.keys(p.map).map(Number));return{name:p.name,rate:p.rate,target:p.target,flows:Array.from({length:n+1},(_,t)=>p.map[t]||{i:0,o:0})}}).filter(validProject);
+  if(!out.length)throw new Error('Tidak ada proyek terbaca. Pastikan ada kolom Tahun (0, 1, 2, …) dan nilai arus kas.');
+  return out;
+}
+function merge(list){list.forEach(p=>{const i=P.findIndex(x=>x.name==p.name);if(i<0){P.push(p);cur=P.length-1}else{P[i]=p;cur=i}});save()}
+async function readFile(f){
+  try{
+    const ext=f.name.split('.').pop().toLowerCase(),base=f.name.replace(/\.[^.]+$/,'');let list;
+    if(ext=='json'){const d=JSON.parse(await f.text());list=(d.projects||[]).filter(validProject);if(!list.length)throw new Error('Cadangan JSON tidak berisi proyek.')}
+    else if(ext=='csv')list=fromRows(parseCSV(await f.text()),base);
+    else{if(!need(window.XLSX,'Pustaka Excel'))return;const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});list=fromRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.includes('Data')?'Data':wb.SheetNames[0]],{defval:''}),base)}
+    merge(list);draft=null;editing=-1;go('beranda');toast(list.length+' proyek berhasil diimpor');
+  }catch(e){toast('Gagal membaca file. '+e.message)}
+}
+function samples(){
+  const mk=(name,rate,m,list)=>({name,rate,target:0,flows:[{i:0,o:m},...list.map(([i,o])=>({i,o}))]});
+  return[mk('Buka Cabang Kedai Kopi',12,350e6,[[420e6,310e6],[500e6,355e6],[560e6,390e6],[600e6,420e6],[690e6,445e6]]),
+  mk('Mesin Produksi Otomatis',12,500e6,[[260e6,90e6],[280e6,95e6],[300e6,100e6],[300e6,110e6],[360e6,115e6]]),
+  mk('Armada Pengiriman',12,280e6,[[150e6,85e6],[165e6,92e6],[170e6,100e6],[170e6,110e6],[215e6,118e6]])];
+}
+
+/* ---------- Navigasi ---------- */
+const TABS=[['beranda','Ringkasan','ov'],['input','Input Data','data'],['metode','Analisis Investasi','rat'],['banding','Perbandingan','dash'],['risiko','Risiko & Sensitivitas','anom'],['unduh','Laporan & Unduh','lap']];
+function render(){
+  $('#title').textContent=TABS.find(t=>t[0]==tab)[1];$('#coName').textContent=company;$('#sub').textContent=SUB[tab];$('#co').value=company;
+  Object.values(charts).forEach(c=>c.destroy());charts={};
+  $('#tabs').innerHTML=TABS.map(t=>`<button class="tab${t[0]==tab?' on':''}" data-go="${t[0]}"${t[0]==tab?' aria-current="page"':''}><i aria-hidden="true">${IC[t[2]]}</i>${t[1]}</button>`).join('');
+  $('#sel').innerHTML=P.length?P.map((p,i)=>`<option value="${i}"${i==cur?' selected':''}>${esc(p.name)}</option>`).join(''):'<option>Belum ada proyek</option>';
+  $('#sel').disabled=!P.length;
+  if(!P.length&&tab!='input'){$('#app').innerHTML=emptyView();return}
+  const[h,after]=V[tab](P[cur]);$('#app').innerHTML=h;after();
+}
+function go(t){tab=t;render();scrollTo({top:0})}
+const A={
+  wiReset(){wi={i:0,o:0,r:0};render()},
+  import(){$('#file').click()},
+  sample(){merge(samples());cur=0;save();draft=null;editing=-1;go('beranda');toast('3 proyek contoh dimuat')},
+  addY(){if(draft.flows.length<101){draft.flows.push({i:0,o:0});render()}},
+  delY(){if(draft.flows.length>2){draft.flows.pop();render()}},
+  copyY(){draft.flows=draft.flows.map((f,t)=>t>1?{...draft.flows[1]}:f);render()},
+  newP(){draft=null;editing=-1;render()},
+  saveP(){
+    const d=clone(draft);d.name=draft.name.trim();d.rate=draft.rate;
+    if(!d.name)return toast('Isi nama proyek.');
+    if(!Number.isFinite(draft.rate)||draft.rate<=-100)return toast('Isi tingkat diskonto dengan angka.');
+    if(draft.flows.some(f=>!Number.isFinite(f.i)||!Number.isFinite(f.o)))return toast('Ada angka arus kas yang tidak valid.');
+    if(draft.flows.every(f=>!f.i&&!f.o))return toast('Arus kas masih kosong.');
+    if(P.some((p,i)=>p.name==d.name&&i!=editing))return toast('Nama proyek sudah dipakai.');
+    if(editing<0){P.push(d);cur=P.length-1}else{P[editing]=d;cur=editing}
+    save();draft=null;editing=-1;sub='utama';go('metode');toast('Proyek disimpan. Ini hasil analisisnya');
+  },
+  edit(i){editing=i;draft=clone(P[i]);render();scrollTo({top:0})},
+  del(i){if(!confirm(`Hapus proyek "${P[i].name}"?`))return;P.splice(i,1);cur=0;draft=null;editing=-1;save();render()},
+  clear(){if(!confirm('Hapus semua proyek dari browser ini?'))return;P=[];cur=0;draft=null;editing=-1;save();render()}
+};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-sub]');if(t){sub=t.dataset.sub;return render()}
+  const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const n=a.dataset.act;if(A[n])A[n](+a.dataset.i);else E[n]?.();
+});
+document.addEventListener('keydown',e=>{if(e.target.id=='drop'&&(e.key=='Enter'||e.key==' ')){e.preventDefault();A.import()}});
+$('#sel').onchange=e=>{wi={i:0,o:0,r:0};cur=+e.target.value;save();render()};
+$('#file').onchange=e=>{e.target.files[0]&&readFile(e.target.files[0]);e.target.value=''};
+$('#co').oninput=e=>{company=e.target.value;try{localStorage.setItem('investara-co',company)}catch(x){}$('#coName').textContent=company;if(tab=='unduh')render()};
+load();render();
+</script>
+</body>
+</html>
